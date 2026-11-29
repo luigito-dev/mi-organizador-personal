@@ -1689,6 +1689,23 @@ input[data-wheel]{cursor:pointer;caret-color:transparent}
 .wxchart{width:100%;height:auto;display:block;margin:6px 0 2px}
 .wxbig .wxdays div{background:rgba(255,255,255,.7)}
 .wxbig .wxcoord{display:block;margin-top:6px;color:#24466e}
+.wxbig.wxnight{background:linear-gradient(#070b1f,#17275a);color:#e8ecff;position:relative;overflow:hidden}
+.wxbig.wxnight>*:not(.wxstars){position:relative;z-index:1}
+.wxstars{position:absolute;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 120px 80px,#cfe6ff,transparent),radial-gradient(2px 2px at 240px 150px,#fff,transparent),radial-gradient(1px 1px at 60px 200px,#ffe9b0,transparent),radial-gradient(1.5px 1.5px at 280px 260px,#fff,transparent),radial-gradient(1px 1px at 170px 330px,#cfe6ff,transparent);background-size:300px 360px;animation:wxtwinkle 3.5s ease-in-out infinite alternate}
+@keyframes wxtwinkle{from{opacity:.35}to{opacity:1}}
+.wxnight .wxplace,.wxnight .wxcond{color:#fff}
+.wxnight .wxmeta,.wxnight .wxcoord{color:#b8c4e8}
+.wxnight .wxchart polyline{stroke:#ffd98a}
+.wxnight .wxchart text{fill:#fff}
+.wxnight .wxdays div{background:rgba(255,255,255,.1);color:#fff}
+.wxnight .wxdays small{color:#c9d4f5}
+.wxnight .wxdetbox{background:rgba(255,255,255,.1);color:#fff}
+.wxnight .wxdetbox div{color:#dbe3ff}
+.wxmoon{display:flex;align-items:center;gap:10px;margin:8px 0;cursor:pointer;background:rgba(255,255,255,.08);border-radius:14px;padding:8px 10px}
+.wxmoonic{font-size:38px;line-height:1}
+.wxmoon b{display:block;font-size:16px}
+.wxmoon small{display:block;color:#b8c4e8}
+.wxmoondet{margin-top:4px}
 .wxalert{background:#fee2e2;color:#991b1b;border-radius:12px;padding:8px 10px;margin:8px 0;display:flex;flex-direction:column}
 .wxalert small{color:#7f1d1d;font-size:12px}
 .wxal{color:#b91c1c;font-size:12px;display:block}

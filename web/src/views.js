@@ -2986,10 +2986,10 @@ async function wxSearch(q) {
   return (j.results || []).map(x => ({name: [x.name, x.admin1, x.country].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude}));
 }
 async function wxFetch(p) {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max&timezone=auto&forecast_days=5`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,sunrise,sunset&timezone=auto&forecast_days=5`;
   const j = await (await fetch(url)).json();
   const dl = j.daily, at = (arr, i) => (arr && arr[i] != null ? arr[i] : null);
-  return {v: 2, place: p.name, lat: p.lat, lon: p.lon, at: Date.now(), cur: {t: Math.round(j.current.temperature_2m), c: j.current.weather_code, w: Math.round(j.current.wind_speed_10m)}, days: dl.time.map((d, i) => ({d, c: dl.weather_code[i], max: Math.round(dl.temperature_2m_max[i]), min: Math.round(dl.temperature_2m_min[i]), pp: at(dl.precipitation_probability_max, i), ps: at(dl.precipitation_sum, i) != null ? Math.round(dl.precipitation_sum[i] * 10) / 10 : null, wm: at(dl.wind_speed_10m_max, i) != null ? Math.round(dl.wind_speed_10m_max[i]) : null}))};
+  return {v: 2, place: p.name, lat: p.lat, lon: p.lon, at: Date.now(), cur: {t: Math.round(j.current.temperature_2m), c: j.current.weather_code, w: Math.round(j.current.wind_speed_10m), day: j.current.is_day === 1}, days: dl.time.map((d, i) => ({d, sr: at(dl.sunrise, i), ss: at(dl.sunset, i), c: dl.weather_code[i], max: Math.round(dl.temperature_2m_max[i]), min: Math.round(dl.temperature_2m_min[i]), pp: at(dl.precipitation_probability_max, i), ps: at(dl.precipitation_sum, i) != null ? Math.round(dl.precipitation_sum[i] * 10) / 10 : null, wm: at(dl.wind_speed_10m_max, i) != null ? Math.round(dl.wind_speed_10m_max[i]) : null}))};
 }
 const wxLocate = () => new Promise(res => { if (!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition(p => res({lat: p.coords.latitude, lon: p.coords.longitude}), () => res(null), {enableHighAccuracy: true, timeout: 15000, maximumAge: 600000}); });
 // Usa el dato guardado si tiene menos de 30 minutos; si no, lo pide de nuevo
@@ -3025,7 +3025,8 @@ function wxNearestPR(lat, lon) {
 async function wxRevName(lat, lon) {
   // Nombre del pueblo: primero por internet; si falla, el pueblo más cercano de la lista
   try {
-    const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=es&lat=${lat}&lon=${lon}`)).json();
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 4000);
+    const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=es&lat=${lat}&lon=${lon}`, {signal: ctl.signal})).json();
     const a = j.address || {};
     const town = a.city || a.town || a.village || a.municipality || a.county;
     const region = a.state || a.country;
@@ -3066,6 +3067,16 @@ function wxCardHTML(d) {
   const al = d.alerts && d.alerts.length ? `<small class="wxal">⚠️ ${esc(d.alerts[0].ev)}</small>` : '';
   return `<div class="wxhead"><span class="wxico">${WX_ICON(d.cur.c)}</span><div><b>${TF(d.cur.t)}°F · ${WX_TXT(d.cur.c)}</b><small>${esc(d.place)}</small>${al}</div><span class="wxgo">›</span></div>`;
 }
+function moonInfo(now = new Date()) {
+  const ref = Date.UTC(2000, 0, 6, 18, 14), syn = 29.530588853;
+  const age = (((now - ref) / 86400000) % syn + syn) % syn;
+  const idx = Math.floor((age / syn) * 8 + 0.5) % 8;
+  const names = ['Luna nueva', 'Luna creciente', 'Cuarto creciente', 'Gibosa creciente', 'Luna llena', 'Gibosa menguante', 'Cuarto menguante', 'Luna menguante'];
+  const icons = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
+  const ill = Math.round((1 - Math.cos(2 * Math.PI * age / syn)) / 2 * 100);
+  const toFull = (((14.765 - age) % syn) + syn) % syn;
+  return {name: names[idx], icon: icons[idx], ill, full: new Date(now.getTime() + toFull * 86400000)};
+}
 function wxBigHTML(d) {
   const al = (d.alerts || []).map(a => `<div class="wxalert"><b>⚠️ ${esc(a.ev)}</b>${a.head ? `<small>${esc(a.head)}</small>` : ''}</div>`).join('');
   const none = S.settings.avisos && d.alerts && !d.alerts.length ? '<small class="muted">Sin avisos activos ahora. (Los avisos son solo para Estados Unidos y sus territorios.)</small>' : '';
@@ -3073,8 +3084,15 @@ function wxBigHTML(d) {
   const pts = d.days.map((x, i) => ({px: 30 + i * 60, py: 30 + (mx - x.max) / Math.max(1, mx - mn) * 34, x}));
   const chart = `<svg class="wxchart" viewBox="0 0 300 92"><polyline points="${pts.map(p => p.px + ',' + p.py).join(' ')}" fill="none" stroke="#1d4f91" stroke-width="2.5"/>${pts.map(p => `<text x="${p.px}" y="${p.py - 8}" text-anchor="middle" font-size="13" font-weight="600" fill="#0b2545">${TF(p.x.max)}°</text>`).join('')}</svg>`;
   const coord = d.lat != null ? `<small class="muted wxcoord">Punto usado: ${d.lat.toFixed(4)}, ${d.lon.toFixed(4)}</small>` : '';
-  return `<div class="wxbig">
-    <div class="wxtop"><small class="wxplace">${esc(d.place)}</small><div class="wxnow"><span class="wxtemp">${TF(d.cur.t)}°</span><span class="wxico big">${WX_ICON(d.cur.c)}</span></div><div class="wxcond">${WX_TXT(d.cur.c)}</div><small class="wxmeta">Viento ${d.cur.w} km/h</small></div>
+  const now = new Date(), night = d.cur.day === false || (d.cur.day === undefined && (now.getHours() < 6 || now.getHours() >= 18));
+  const hora = iso => iso ? new Date(iso).toLocaleTimeString('es', {hour: 'numeric', minute: '2-digit'}) : '';
+  const hoy = d.days[0] || {};
+  const mi = moonInfo(now);
+  const moon = night ? `<div class="wxmoon"><span class="wxmoonic">${mi.icon}</span><div><b>${mi.name}</b><small>${mi.ill}% iluminada</small><div class="wxmoondet" hidden><small>Próxima luna llena: ${mi.full.toLocaleDateString('es', {day: 'numeric', month: 'long'})}</small>${hoy.sr ? `<small>Amanecer ${hora(hoy.sr)} · Atardecer ${hora(hoy.ss)}</small>` : ''}</div></div></div>` : '';
+  const ico = night && d.cur.c <= 2 ? (d.cur.c === 0 ? '🌙' : '☁️') : WX_ICON(d.cur.c);
+  return `<div class="wxbig ${night ? 'wxnight' : ''}">${night ? '<div class="wxstars"></div>' : ''}
+    <div class="wxtop"><small class="wxplace">${esc(d.place)}</small><div class="wxnow"><span class="wxtemp">${TF(d.cur.t)}°</span><span class="wxico big">${ico}</span></div><div class="wxcond">${WX_TXT(d.cur.c)}</div><small class="wxmeta">Viento ${d.cur.w} km/h</small></div>
+    ${moon}
     ${al}${none}
     ${chart}
     <div class="wxdays">${d.days.map((x, i) => `<div class="wxday" data-wxd="${i}"><small>${WX_DIA[new Date(x.d + 'T12:00:00').getDay()]}</small><span>${WX_ICON(x.c)}</span><b>${TF(x.max)}°</b><small>${TF(x.min)}°</small></div>`).join('')}</div>
@@ -3088,6 +3106,8 @@ function wxDetHTML(x) {
   return `<div class="wxdetbox"><b>${f}</b><div>Probabilidad de lluvia: <b>${x.pp != null ? x.pp + '%' : '—'}</b></div><div>Lluvia acumulada: <b>${x.ps != null ? x.ps + ' mm' : '—'}</b></div><div>Viento máximo: <b>${x.wm != null ? x.wm + ' km/h' : '—'}</b></div></div>`;
 }
 document.addEventListener('click', e => {
+  const mo = e.target.closest && e.target.closest('.wxmoon');
+  if (mo) { const dt = mo.querySelector('.wxmoondet'); if (dt) dt.hidden = !dt.hidden; return; }
   const b = e.target.closest && e.target.closest('.wxday'); if (!b) return;
   const host = b.closest('.wxbig'), days = ((S.settings.clima || {}).data || {}).days; if (!host || !days) return;
   const det = host.querySelector('.wxdet'); if (det) det.innerHTML = wxDetHTML(days[+b.dataset.wxd]);
