@@ -3035,10 +3035,12 @@ async function wxRevName(lat, lon) {
   } catch (e) {}
   return wxNearestPR(lat, lon);
 }
-async function avisoPush(a) {
+async function avisoPush(a, snd = S.settings.avisoSnd || 'campana') {
   try {
     const LN = window.capacitorLocalNotifications && window.capacitorLocalNotifications.LocalNotifications; if (!LN) return;
-    await LN.schedule({notifications: [{id: Math.floor(Math.random() * 2000000000), title: '⚠️ ' + a.ev, body: (a.head || 'Aviso del clima').slice(0, 140), schedule: {at: new Date(Date.now() + 1000), allowWhileIdle: true}}]});
+    const ch = snd === 'normal' ? 'recordatorios' : 'alerta_' + snd;
+    if (ch !== 'recordatorios') await LN.createChannel({id: ch, name: 'Avisos del clima: ' + snd, description: 'Avisos del clima', importance: 5, visibility: 1, vibration: true, sound: 'sonido_' + snd});
+    await LN.schedule({notifications: [{id: Math.floor(Math.random() * 2000000000), channelId: ch, title: '⚠️ ' + a.ev, body: (a.head || 'Aviso del clima').slice(0, 140), schedule: {at: new Date(Date.now() + 1000), allowWhileIdle: true}}]});
   } catch (e) {}
 }
 async function wxGet(force) {
@@ -3059,7 +3061,7 @@ async function wxGet(force) {
     data.aq = await wxAir(C.place);
     data.alerts = S.settings.avisos ? await wxAlerts(C.place) : null;
     const seen = C.seen || [], fresh = (data.alerts || []).filter(a => !seen.includes(a.id));
-    if (S.settings.avisos) fresh.forEach(avisoPush);
+    if (S.settings.avisos) fresh.forEach(a => avisoPush(a));
     S.settings.clima = {...C, place: C.place, data, seen: [...seen, ...fresh.map(a => a.id)].slice(-40)}; save('meta');
     return data;
   } catch (e) { return C.data || null; }
@@ -3146,6 +3148,7 @@ function vClima(v) {
     <div id="wxRes"></div>
     <div id="wxBig"></div>
     <button class="btn sec sm" id="wxAuto" style="margin-top:10px">Usar mi ubicación</button>
+    <div class="fld" style="margin-top:8px"><label>Sonido de los avisos</label><div class="row"><select class="inp" id="wxSnd">${[['campana', 'Campana'], ['arpa', 'Arpa'], ['fanfarria', 'Fanfarria'], ['normal', 'Normal del teléfono']].map(([k, n]) => `<option value="${k}" ${(S.settings.avisoSnd || 'campana') === k ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="btn sec sm" id="wxSndT">Probar</button></div></div>
     <label class="wrsw" style="margin-top:12px"><span><b>⚠️ Avisos del clima</b><small>Lluvias fuertes, tormentas y otros avisos. Solo para Estados Unidos y sus territorios, en inglés.</small></span><input type="checkbox" id="wxAv" ${S.settings.avisos ? 'checked' : ''}><i></i></label></div>`;
   const big = async force => { const b = v.querySelector('#wxBig'); b.innerHTML = '<small class="muted">Cargando…</small>'; const d = await wxGet(force); b.innerHTML = d ? wxBigHTML(d) : '<small class="muted">Busca un lugar para ver su clima.</small>'; };
   const find = async () => {
@@ -3158,6 +3161,8 @@ function vClima(v) {
   v.querySelector('#wxGo').onclick = find;
   v.querySelector('#wxQ').onkeydown = e => { if (e.key === 'Enter') find(); };
   v.querySelector('#wxAuto').onclick = async () => { const b = v.querySelector('#wxBig'); b.innerHTML = '<small class="muted">Buscando tu ubicación…</small>'; const loc = await wxLocate(); if (!loc) { b.innerHTML = '<small class="muted">No pude leer tu ubicación. Revisa que la app tenga permiso de ubicación en el teléfono, o escribe tu ciudad arriba.</small>'; return; } S.settings.clima = {place: {name: (await wxRevName(loc.lat, loc.lon)) || 'Mi ubicación', auto: true, lat: loc.lat, lon: loc.lon}}; save('meta'); await big(true); };
+  v.querySelector('#wxSnd').onchange = e => { S.settings.avisoSnd = e.target.value; save('meta'); };
+  v.querySelector('#wxSndT').onclick = () => avisoPush({ev: 'Prueba de sonido', head: 'Así suena este aviso'}, v.querySelector('#wxSnd').value);
   v.querySelector('#wxAv').onchange = async e => { S.settings.avisos = e.target.checked; save('meta'); if (S.settings.avisos && window.NATIVE) await NATIVE.ensurePermission().catch(() => {}); await big(true); };
   big(false);
 }

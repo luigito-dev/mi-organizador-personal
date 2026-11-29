@@ -287,7 +287,7 @@ function openTaskDetail(id) {
 /* ========== Formulario de EVENTO ========== */
 // mode: 'month' | 'week' | 'day' | undefined
 // Ventana única: tipo de evento (columna izquierda) e ícono (columna derecha)
-const STK_GROUPS = [['Salud', ['🩺', '🏋️', '⚽']], ['Hogar', ['🏠', '💈']], ['Finanzas', ['💰', '💼']], ['Viaje', ['✈️', '🧳', '🚗', '🏖️']], ['Familia', ['👶', '💍', '🎄', '🐶', '⛪']], ['Ocio', ['🎉', '🎵', '🌴', '🍽️', '🎁']], ['Otros', ['🎂', '❤️', '⭐']]];
+const STK_GROUPS = STICKER_GROUPS;
 function stickerGroups() {
   const known = STK_GROUPS.flatMap(g => g[1]), custom = allStickers().filter(x => !known.includes(x));
   return [...STK_GROUPS.map(([n, l]) => [n, l.filter(x => allStickers().includes(x))]), ['Mis íconos', custom]].filter(g => g[1].length);
