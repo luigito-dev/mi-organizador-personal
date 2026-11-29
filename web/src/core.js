@@ -49,7 +49,11 @@ const DEFAULT_TYPES = [
 ];
 const EVENT_TYPES = [
   {id:'evento', name:'Evento', icon:'🗓️'}, {id:'reunion', name:'Reunión', icon:'👥'}, {id:'cita', name:'Cita', icon:'🩺'},
-  {id:'celebracion', name:'Celebración', icon:'🎂'}, {id:'social', name:'Social', icon:'🎉'}, {id:'deporte', name:'Deporte', icon:'🏃'}
+  {id:'celebracion', name:'Celebración', icon:'🎂'}, {id:'social', name:'Social', icon:'🎉'}, {id:'deporte', name:'Deporte', icon:'🏃'},
+  {id:'consejeria', name:'Consejería', icon:'🧠'}, {id:'sesion', name:'Sesión', icon:'🛋️'}, {id:'medico', name:'Médico', icon:'🏥'},
+  {id:'clase', name:'Clase', icon:'📚'}, {id:'taller', name:'Taller', icon:'🛠️'}, {id:'examen', name:'Examen', icon:'📝'},
+  {id:'trabajo', name:'Trabajo', icon:'💼'}, {id:'viaje', name:'Viaje', icon:'✈️'}, {id:'compras', name:'Compras', icon:'🛒'},
+  {id:'pago', name:'Pago', icon:'💳'}, {id:'familia', name:'Familia', icon:'👨‍👩‍👧'}, {id:'llamada', name:'Llamada', icon:'📞'}
 ];
 const EMOJIS = ['📝','🏠','💼','🩺','💰','👨‍👩‍👧','🛒','🚗','📅','🏃','🔔','⭐','🎯','🐶','🙏','✈️'];
 const STICKER_GROUPS = [
@@ -61,6 +65,7 @@ const STICKER_GROUPS = [
   ['Familia y fechas', ['👶', '💍', '🎄', '🎃', '🐶', '🐱', '⛪', '🕎', '🌹', '💐', '🎈', '🎁', '🎂']],
   ['Ocio', ['🎉', '🎵', '🎬', '🎮', '🎨', '📷', '🎭', '🍿', '🍽️', '🍕', '☕', '🍷']],
   ['Clima y naturaleza', ['☀️', '🌧️', '⛈️', '🌈', '🌙', '⭐', '🌊', '🌸', '🍀', '🔥', '❄️']],
+  ['Psicología y bienestar', ['🧠', '🛋️', '💭', '🗣️', '🫂', '💬', '📓', '🌿', '🕊️', '🤝', '🧩', '🧘']],
   ['Otros', ['❤️', '💡', '🔔', '📣', '🚩', '✅', '🏆', '🎯', '💎', '🙏', '😊']]
 ];
 const STICKERS = [...new Set(STICKER_GROUPS.flatMap(g => g[1]))];

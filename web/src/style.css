@@ -1717,3 +1717,13 @@ input[data-wheel]{cursor:pointer;caret-color:transparent}
 .wxdays small{font-size:11px;color:#5b6b82}
 .wxsearch{display:flex;gap:8px;margin-bottom:10px}
 .wxsearch .inp{flex:1}
+
+.envrow{display:flex;align-items:center;gap:8px}
+.envrow .chdots{flex:1}
+.envnav{width:40px;height:40px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12);font-size:24px;line-height:1;cursor:pointer}
+.envnav[disabled]{opacity:.3;cursor:default}
+.envnum{display:block;margin-top:6px;font-size:12px;color:#5b6b82}
+.chpopup .chpop{text-align:center;padding:14px 8px 6px}
+.chpopi{font-size:52px;line-height:1.1}
+.chpopt{display:block;font-size:20px;margin:6px 0}
+.chpopm{font-size:16px;color:#374151;margin:6px 0 0}
