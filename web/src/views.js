@@ -3011,7 +3011,8 @@ async function wxAlerts(p) {
   if (p.lat == null) return null;
   try {
     const j = await (await fetch(`https://api.weather.gov/alerts/active?point=${p.lat},${p.lon}`)).json();
-    return (j.features || []).map(f => ({id: f.id, ev: f.properties.event || 'Aviso', head: f.properties.headline || ''}));
+    // Se quitan los avisos cancelados: el servicio los mantiene un rato con el texto "cancelled"
+    return (j.features || []).filter(f => f.properties.messageType !== 'Cancel' && !/cancel/i.test(f.properties.headline || '')).map(f => ({id: f.id, ev: f.properties.event || 'Aviso', head: f.properties.headline || ''}));
   } catch (e) { return null; }
 }
 // Pueblos principales de Puerto Rico (centro aproximado) para nombrar la ubicación sin internet
@@ -3043,7 +3044,7 @@ async function avisoPush(a) {
 async function wxGet(force) {
   const C = S.settings.clima || {};
   if (!C.place) return C.data || null;
-  if (!force && C.data && C.data.v === 2 && C.data.aq !== undefined && Date.now() - C.data.at < 15 * 60000) return C.data;
+  if (!force && C.data && C.data.v === 2 && C.data.aq !== undefined && Date.now() - C.data.at < (S.settings.avisos ? 5 : 15) * 60000) return C.data;
   try {
     if (C.place.auto) {
       const loc = await wxLocate();
@@ -3085,7 +3086,7 @@ function wxBigHTML(d) {
   const chart = `<svg class="wxchart" viewBox="0 0 300 92"><polyline points="${pts.map(p => p.px + ',' + p.py).join(' ')}" fill="none" stroke="#1d4f91" stroke-width="2.5"/>${pts.map(p => `<text x="${p.px}" y="${p.py - 8}" text-anchor="middle" font-size="13" font-weight="600" fill="#0b2545">${TF(p.x.max)}°</text>`).join('')}</svg>`;
   const coord = d.lat != null ? `<small class="muted wxcoord">Punto usado: ${d.lat.toFixed(4)}, ${d.lon.toFixed(4)}</small>` : '';
   const now = new Date(), night = d.cur.day === false || (d.cur.day === undefined && (now.getHours() < 6 || now.getHours() >= 18));
-  const hora = iso => iso ? new Date(iso).toLocaleTimeString('es', {hour: 'numeric', minute: '2-digit'}) : '';
+  const hora = iso => iso ? fmtTime(iso.slice(11, 16)) : ''; // mismo formato de reloj que el resto de la app
   const hoy = d.days[0] || {};
   const mi = moonInfo(now);
   const moon = night ? `<div class="wxmoon"><span class="wxmoonic">${mi.icon}</span><div><b>${mi.name}</b><small>${mi.ill}% iluminada</small><div class="wxmoondet" hidden><small>Próxima luna llena: ${mi.full.toLocaleDateString('es', {day: 'numeric', month: 'long'})}</small>${hoy.sr ? `<small>Amanecer ${hora(hoy.sr)} · Atardecer ${hora(hoy.ss)}</small>` : ''}</div></div></div>` : '';
@@ -3136,7 +3137,7 @@ async function wxMount(v) {
   box.innerHTML = d ? wxCardHTML(d) : '<small class="muted">Clima: toca aquí para elegir tu ciudad</small>';
   box.onclick = () => go('clima');
   // Mientras la app esté abierta, se refresca cada 15 minutos (el dato real cambia cada 15 min)
-  const tm = setInterval(async () => { if (!box.isConnected) return clearInterval(tm); const x = await wxGet(true); if (x && box.isConnected) box.innerHTML = wxCardHTML(x); }, 15 * 60000);
+  const tm = setInterval(async () => { if (!box.isConnected) return clearInterval(tm); const x = await wxGet(true); if (x && box.isConnected) box.innerHTML = wxCardHTML(x); }, (S.settings.avisos ? 5 : 15) * 60000);
 }
 // Pantalla Clima (en Más)
 function vClima(v) {
