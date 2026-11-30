@@ -819,6 +819,7 @@ function vNotas(v) {
 }
 
 /* ========== PROGRESO ========== */
+const MSG_META = ['Cada paso que das te acerca a tu meta. ¡Sigue!', 'No tienes que llegar perfecto, solo seguir avanzando.', 'Lo que ya hiciste cuenta. Ahora sigue con lo siguiente.', 'Tu meta está más cerca de lo que crees.', 'Un poco hoy vale más que nada. ¡Vamos!', 'Empezar ya es la mitad del camino.', 'Revisa lo que te falta y da el siguiente paso.', 'Tu constancia es lo que te lleva a la meta.', 'Hoy puedes sumar una tarea más a tu avance.', 'Los días pequeños construyen grandes metas.', 'Ya tienes avance. Mantén ese ritmo.', 'Piensa en cómo te sentirás al cumplir tu meta.', 'Un hábito a la vez te lleva lejos.', 'No te compares con nadie: compárate con tu ayer.', 'Avanzar poco también es avanzar. ¡Sigue!', 'Tu esfuerzo de esta semana se va a notar.', 'Cumplir tu meta empieza con una acción pequeña.', 'Respira, elige una tarea y hazla. Así se llega.', 'Cada casilla marcada es un paso más.', 'Tu meta te espera al final de este camino.', 'La meta se alcanza con días normales, no perfectos.', 'Sigue así: tu progreso se ve en cada día.', 'Hoy es una buena oportunidad para avanzar un poco más.', 'Lo importante es no soltarlo. Y tú no lo sueltas.', 'Un día a la vez, una meta a la vez.'];
 function vProgreso(v) {
   const wd = weekDays(todayISO());
   const tk = S.tasks.filter(t => wd.includes(t.date));
@@ -831,6 +832,12 @@ function vProgreso(v) {
   v.innerHTML = `<p class="muted small" style="margin-top:0">Semana del ${fmtShort(wd[0])} al ${fmtShort(wd[6])}</p>
     <div class="stats g4" style="margin-top:0"><div class="stat ok"><b>${done}</b><span>Completadas</span></div><div class="stat"><b>${pend}</b><span>Pendientes</span></div><div class="stat ${late ? 'warn' : ''}"><b>${late}</b><span>Atrasadas</span></div><div class="stat"><b>${pct}%</b><span>Cumplimiento</span></div></div>
     <div class="card" style="margin-bottom:14px;background:var(--orange-l)"><b>${msg}</b></div>
+    <div class="card" style="margin-bottom:14px"><h3>Tu avance</h3>
+      <div class="small">Tareas: <b>${done}</b> de ${tk.length} ${tk.length ? `· ${pct}%` : ''}</div>
+      <div class="habbar"><i style="width:${Math.max(pct, done ? 4 : 0)}%"></i></div>
+      ${(() => { const hs = (S.habits || []).reduce((a, h) => { wd.filter(d => d <= todayISO()).forEach(d => { a.p++; if (habDone(h, d)) a.l++; }); return a; }, {l: 0, p: 0}); const hp = hs.p ? Math.round(hs.l / hs.p * 100) : 0; return `<div class="small" style="margin-top:10px">Hábitos: <b>${hs.l}</b> de ${hs.p} días cumplidos ${hs.p ? `· ${hp}%` : ''}</div><div class="habbar"><i style="width:${Math.max(hp, hs.l ? 4 : 0)}%"></i></div>`; })()}
+      <small class="muted">Cada avance cuenta, aunque todavía no llegues a tu meta.</small>
+    </div>
     <div class="grid g2"><div class="card"><h3>Completadas por día</h3><div class="bars">${wd.map((d, i) => `<div class="b"><small class="xs">${per[i] || ''}</small><i style="height:${per[i] / mx * 100}%;${d === todayISO() ? 'background:var(--orange)' : ''}"></i><span>${DCORTO[dow(d)]}</span></div>`).join('')}</div></div>
       <div class="card"><h3>🎯 Enfoque esta semana</h3><div class="stats" style="grid-template-columns:1fr 1fr;margin:0"><div class="stat"><b>${fl.m}</b><span>Minutos</span></div><div class="stat"><b>${fl.b}</b><span>Bloques</span></div></div></div></div>
     <div class="card" style="margin-top:14px"><h3>Avance por área (esta semana)</h3>${S.areas.length ? S.areas.map(a => { const at = tk.filter(t => t.areaId === a.id); const ad = at.filter(isDone).length; const p = at.length ? ad / at.length * 100 : 0; return `<div style="margin:10px 0"><div class="row small"><span class="dot" style="background:${a.color}"></span><b>${esc(a.name)}</b><span class="sp"></span><span class="muted">${ad}/${at.length}</span></div><div class="hbar" style="margin-top:5px"><i style="width:${p}%;background:${a.color}"></i></div></div>`; }).join('') : '<div class="muted small">Crea áreas para ver tu avance en cada una.</div>'}</div>`;
@@ -852,13 +859,15 @@ function vProgreso(v) {
   const atr = S.tasks.filter(isLate);
   const habs = (S.habits || []).map(h => {
     const pasados = wd.filter(d => d <= todayISO()), logrados = pasados.filter(d => habDone(h, d)).length;
-    return `<div class="row small" style="margin:6px 0"><span>${h.icon || ''} ${esc(h.name)}</span><span class="sp"></span><b>${logrados}</b><span class="muted">/${pasados.length} días cumplidos</span></div>`;
+    const hp = pasados.length ? Math.round(logrados / pasados.length * 100) : 0;
+    return `<div style="margin:8px 0"><div class="row small"><span>${h.icon || ''} ${esc(h.name)}</span><span class="sp"></span><b>${logrados}</b><span class="muted">/${pasados.length} días</span></div><div class="habbar"><i style="width:${Math.max(hp, logrados ? 4 : 0)}%"></i></div></div>`;
   }).join('');
   v.insertAdjacentHTML('beforeend', `
     <div class="card" style="margin-top:14px"><h3>Resumen de la semana</h3>${resumen}</div>
     <div class="card" style="margin-top:14px"><h3>Qué hiciste cada día</h3>${dias || '<div class="muted small">Sin tareas esta semana.</div>'}
       ${atr.length ? `<div class="small" style="color:var(--red);margin-top:8px">⚠️ Atrasadas: ${atr.map(t => esc(t.title)).join(', ')}</div>` : ''}</div>
     <div class="card" style="margin-top:14px"><h3>Hábitos esta semana</h3>${habs || '<div class="muted small">Aún no tienes hábitos.</div>'}</div>`);
+  if (S.settings.metaPop !== todayISO()) { S.settings.metaPop = todayISO(); save('meta'); setTimeout(() => chPopup('🎯', 'Vas por buen camino', pickMsg(MSG_META, 'meta')), 500); }
 }
 
 /* ========== CONFIGURACIÓN ========== */

@@ -53,12 +53,14 @@ const EVENT_TYPES = [
   {id:'consejeria', name:'Consejería', icon:'🧠'}, {id:'sesion', name:'Sesión', icon:'🛋️'}, {id:'medico', name:'Médico', icon:'🏥'},
   {id:'clase', name:'Clase', icon:'📚'}, {id:'taller', name:'Taller', icon:'🛠️'}, {id:'examen', name:'Examen', icon:'📝'},
   {id:'trabajo', name:'Trabajo', icon:'💼'}, {id:'viaje', name:'Viaje', icon:'✈️'}, {id:'compras', name:'Compras', icon:'🛒'},
-  {id:'pago', name:'Pago', icon:'💳'}, {id:'familia', name:'Familia', icon:'👨‍👩‍👧'}, {id:'llamada', name:'Llamada', icon:'📞'}
+  {id:'pago', name:'Pago', icon:'💳'}, {id:'familia', name:'Familia', icon:'👨‍👩‍👧'}, {id:'llamada', name:'Llamada', icon:'📞'},
+  {id:'leyes', name:'Leyes', icon:'⚖️'}, {id:'tribunal', name:'Tribunal', icon:'🏛️'}
 ];
 const EMOJIS = ['📝','🏠','💼','🩺','💰','👨‍👩‍👧','🛒','🚗','📅','🏃','🔔','⭐','🎯','🐶','🙏','✈️'];
 const STICKER_GROUPS = [
   ['Salud', ['🩺', '💊', '💉', '🦷', '👓', '🧘', '🏋️', '🚴', '🏃', '⚽', '🏀', '🏊', '🎾']],
   ['Trabajo y estudio', ['💼', '📚', '🎓', '✏️', '📝', '💻', '📅', '📌', '🗂️', '🏫', '🎤', '📊']],
+  ['Leyes y justicia', ['⚖️', '🏛️', '📜', '🔨', '🗳️', '📑', '🧾', '🛡️', '👮', '🔏']],
   ['Hogar', ['🏠', '🛋️', '🛒', '🧹', '🔧', '🌱', '🪴', '🔑', '🧺', '🍳', '💈']],
   ['Finanzas', ['💰', '💵', '🏦', '💳', '🧾', '📈']],
   ['Viaje', ['✈️', '🧳', '🚗', '🏖️', '🗺️', '🏨', '⛵', '🚆', '🌴', '🏔️']],
