@@ -1096,8 +1096,12 @@ function dayLists(box) {
     const done = today.filter(isDone);
     const total = today.length + late.length;
     head = `<div class="qhead" style="--lc:var(--blue)"><span class="qtitle">HOY</span><span class="qcount">${done.length}/${total}</span></div>`;
+    // Compromisos de hoy (citas, eventos y rutinas) para saber qué tienes ese día, antes de las tareas
+    const agenda = sortedDay(t).filter(i => i.k !== 'tk');
+    const agHTML = agenda.map(i => { const isEv = i.k === 'ev', tm = isEv ? (i.x.allDay ? 'Todo el día' : fmtTime(i.x.start)) : fmtTime(i.x.start), ic = isEv ? evType(i.x.evType).icon : '🔁', nm = isEv ? i.x.title : i.x.name; return `<div class="qrow qag" data-qag="${i.k}:${i.x.id}" role="button" tabindex="0"><span class="qtx"><span class="qtime">${esc(tm)}</span> ${ic} <span class="hl">${esc(nm)}</span></span></div>`; }).join('');
     const tint = x => isLate(x) || x.priority === 'Urgente' ? 'r' : x.priority === 'Alta' ? 'o' : '';
     rows = [...pend, ...done].map(x => `<div class="qrow ${isDone(x) ? 'done' : ''} ${isDone(x) ? '' : tint(x)}" data-qtk="${x.id}" role="button" tabindex="0"><span class="qbox"></span><span class="qtx"><span class="hl" style="--hlbg:${hexA(hlColor({k: 'tk', x}), isDone(x) ? .22 : .45)}">${esc(x.title)}</span>${x.time ? ` <span class="qtime">${isLate(x) ? fmtShort(x.date) + ' · ' : ''}${fmtTime(x.time)}</span>` : isLate(x) ? ` <span class="qtime">${fmtShort(x.date)}</span>` : ''}</span><button class="qdel" data-qdel="${x.id}" aria-label="Borrar" title="Borrar"><i class="xdel"></i></button></div>`).join('') || '<div class="qempty">✓ Nada pendiente para hoy</div>';
+    rows = agHTML + rows;
     addPh = 'Añadir para hoy…';
     foot = `<button class="btn ghost sm" id="qGo">Ver Mi Día ›</button>`;
   } else {
@@ -1125,6 +1129,7 @@ function dayLists(box) {
       toast('“' + it.t + '” borrado', '', {label: 'Deshacer', fn: () => { l.items.splice(k, 0, it); save('lists'); redraw(); }});
     }
   });
+  box.querySelectorAll('[data-qag]').forEach(b => b.onclick = () => { const [k, id] = b.dataset.qag.split(/:(.+)/); if (k === 'ev') openEventDetail(id); else openRoutineForm(S.routines.find(r => r.id === id)); });
   box.querySelectorAll('[data-qtk]').forEach(b => b.onclick = () => { const x = S.tasks.find(y => y.id === b.dataset.qtk); x.status = isDone(x) ? 'Pendiente' : 'Completada'; x.completedAt = isDone(x) ? Date.now() : null; save('tasks'); b.classList.toggle('done'); setTimeout(redraw, 180); });
   box.querySelectorAll('[data-qli]').forEach(b => b.onclick = () => { const l = S.lists.find(y => y.id === UI.popTab), i = l.items.find(y => y.id === b.dataset.qli); i.done = !i.done; save('lists'); b.classList.toggle('done'); setTimeout(redraw, 180); });
   const inp = $('#dlAdd', box); micFor(inp);
