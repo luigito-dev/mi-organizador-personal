@@ -1704,7 +1704,12 @@ function habAchieveHTML(days, t) {
     else if (k === 'ahorro') { big = money(sum(x => habCount(h, x))); lines.push('ahorrado'); }
     else if (k === 'comida') { big = `${sum(x => habCount(h, x))} porciones`; }
     else if (k === 'despertar') { big = `${dd.filter(x => wakeOnTime(h, x)).length} a tiempo`; }
-    return `<div class="habach-row"><span class="habach-ic">${h.icon}</span><div class="habach-tx"><b>${esc(h.name)}</b><small>${lines.join(' · ')}</small></div><div class="habach-big">${big}</div></div>`;
+    // Aunque no se cumpla la meta, se ve cuánto se ha avanzado (barra y mensaje)
+    const started = hechos > 0 || dd.some(x => (+habCount(h, x) || 0) > 0);
+    const pct = dd.length ? Math.round(hechos / dd.length * 100) : 0;
+    const bar = `<div class="hbar" style="margin-top:6px"><i style="width:${started ? Math.max(pct, 6) : 0}%;background:${h.color || 'var(--accent)'}"></i></div>`;
+    const note = started && hechos === 0 ? '<small class="muted">Ya empezaste. Cada día cuenta, sigue.</small>' : '';
+    return `<div class="habach-row"><span class="habach-ic">${h.icon}</span><div class="habach-tx"><b>${esc(h.name)}</b><small>${lines.join(' · ')}</small>${bar}${note}</div><div class="habach-big">${big}</div></div>`;
   });
   return `<div class="habach"><div class="sec-title">Lo logrado</div>${rows.join('')}</div>`;
 }
