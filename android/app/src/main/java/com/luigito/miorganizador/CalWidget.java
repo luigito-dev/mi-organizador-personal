@@ -124,12 +124,7 @@ public class CalWidget extends AppWidgetProvider {
         emo.setTextAlign(Paint.Align.CENTER);
         emo.setAlpha(120);
         c.drawText(emoji, w * 0.72f, h * 0.72f, emo);
-        Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG);
-        txt.setColor(Color.WHITE);
-        txt.setTextSize(30f);
-        txt.setFakeBoldText(true);
-        txt.setShadowLayer(4f, 0, 2f, Color.argb(120, 0, 0, 0));
-        c.drawText(name, 18f, 42f, txt);
+        // El nombre ya no va sobre el calendario: se escribe en la columna derecha (wSceneName)
         return bmp;
     }
 
@@ -163,8 +158,11 @@ public class CalWidget extends AppWidgetProvider {
           if (sc != null) {
             v.setImageViewBitmap(R.id.wSceneBg, sceneBitmap(sc.optString("e", ""), sc.optString("n", ""), sc.optString("c", "#1F5FBF")));
             v.setViewVisibility(R.id.wSceneBg, View.VISIBLE);
-          } else v.setViewVisibility(R.id.wSceneBg, View.GONE);
-        } catch (Exception ignored) { v.setViewVisibility(R.id.wSceneBg, View.GONE); }
+            String sn = sc.optString("n", "");
+            v.setTextViewText(R.id.wSceneName, sn);
+            v.setViewVisibility(R.id.wSceneName, sn.isEmpty() ? View.GONE : View.VISIBLE);
+          } else { v.setViewVisibility(R.id.wSceneBg, View.GONE); v.setViewVisibility(R.id.wSceneName, View.GONE); }
+        } catch (Exception ignored) { v.setViewVisibility(R.id.wSceneBg, View.GONE); v.setViewVisibility(R.id.wSceneName, View.GONE); }
 
         // Encabezado del mes
         Calendar first = Calendar.getInstance();
