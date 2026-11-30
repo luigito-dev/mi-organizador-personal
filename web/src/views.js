@@ -508,10 +508,11 @@ function vAreaDetail(v, a) {
 /* ========== RUTINA SEMANAL ========== */
 function vRutina(v) {
   const order = [0,1,2,3,4,5,6].map(i => (i + S.settings.weekStart) % 7);
-  v.innerHTML = `<div class="row" style="margin-bottom:12px"><p class="muted small" style="margin:0">Compromisos que se repiten cada semana: turnos, gimnasio, iglesia, recoger a los niños…</p><span class="sp"></span><button class="btn" id="rNew">+ Añadir rutina</button></div><div id="rBody"></div>`;
+  const guide = `<details class="rguide card" ${S.routines.length ? '' : 'open'} style="margin-bottom:12px;padding:10px 14px"><summary style="cursor:pointer"><b>¿Qué es la rutina semanal y cómo se usa?</b></summary><div class="small" style="margin-top:8px;line-height:1.5"><p style="margin:0 0 6px">Aquí anotas lo que haces cada semana: turnos, gimnasio, iglesia, recoger a los niños.</p><ol style="margin:0 0 6px 18px;padding:0"><li>Toca <b>+ Añadir rutina</b> o el <b>+</b> de un día.</li><li>Ponle nombre, días y hora de inicio y fin.</li><li>Se repite sola cada semana en Calendario y en Mi Día.</li><li>Toca una rutina para cambiarla o borrarla.</li></ol><p class="muted" style="margin:0">Tip: si algo es solo de una vez, usa un evento del calendario.</p></div></details>`;
+  v.innerHTML = guide + `<div class="row" style="margin-bottom:12px"><p class="muted small" style="margin:0">Compromisos que se repiten cada semana.</p><span class="sp"></span><button class="btn" id="rNew">+ Añadir rutina</button></div><div id="rBody"></div>`;
   $('#rNew', v).onclick = () => openRoutineForm();
   const body = $('#rBody', v);
-  if (!S.routines.length) { body.innerHTML = `<div class="card empty"><div class="big">🔁</div><b>Aún no tienes rutinas</b><p class="small">Registra una vez y se repetirá sola cada semana en tu calendario y en Mi Día.</p><button class="btn" id="rNew2">+ Registrar mi rutina</button></div>`; $('#rNew2', v).onclick = () => openRoutineForm(); return; }
+  if (!S.routines.length) { body.innerHTML = `<div class="card empty"><b>Aún no tienes rutinas</b><p class="small">Registra una vez y se repetirá sola cada semana en tu calendario y en Mi Día.</p><button class="btn" id="rNew2">+ Registrar mi rutina</button></div>`; $('#rNew2', v).onclick = () => openRoutineForm(); return; }
   if (isMobile()) {
     body.innerHTML = order.map(d => { const rs = S.routines.filter(r => r.days.includes(d)).sort((a, b) => a.start.localeCompare(b.start)); return `<div class="wkday ${d === dow(todayISO()) ? 'today' : ''}"><div class="dh">${cap(DIAS[d])}<span class="sp"></span><button class="iconbtn" data-rplus="${d}" aria-label="Añadir">+</button></div>${rs.map(r => itemHTML('rt', r)).join('') || '<div class="muted small">Libre</div>'}</div>`; }).join('');
     body.querySelectorAll('[data-rplus]').forEach(b => b.onclick = () => openRoutineForm(null, {days: [+b.dataset.rplus]}));
@@ -2693,12 +2694,32 @@ function openOrderSheet() {
   openSheet({title: 'Orden de los accesos rápidos', cls: 'small', body: '<p class="hint" style="margin-top:0">Sube o baja cada acceso. Así se ven en ese orden.</p><div class="ordlist"></div>', onMount: pel => {
     const draw = () => {
       const keys = popKeys();
-      pel.querySelector('.ordlist').innerHTML = keys.map((k, i) => `<div class="ordrow"><span>${esc(popKeyName(k))}</span><span class="sp"></span><button class="iconbtn" data-mv="${i}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir">▲</button><button class="iconbtn" data-mv="${i}:1" ${i === keys.length - 1 ? 'disabled' : ''} aria-label="Bajar">▼</button></div>`).join('');
+      pel.querySelector('.ordlist').innerHTML = keys.map((k, i) => `<div class="ordrow" data-ki="${i}"><span class="ordgrip" data-grip="${i}" aria-label="Mover" title="Mantén y arrastra" style="cursor:grab;touch-action:none;padding:0 10px;font-size:20px;color:var(--muted)">⠿</span><span>${esc(popKeyName(k))}</span><span class="sp"></span><button class="iconbtn" data-mv="${i}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir">▲</button><button class="iconbtn" data-mv="${i}:1" ${i === keys.length - 1 ? 'disabled' : ''} aria-label="Bajar">▼</button></div>`).join('');
       pel.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => {
         const [i, dir] = b.dataset.mv.split(':').map(Number), ks = popKeys(), j = i + dir;
         if (j < 0 || j >= ks.length) return;
         [ks[i], ks[j]] = [ks[j], ks[i]]; pins().order = ks; save('meta'); draw(); renderView();
       });
+      /* Arrastrar: mantén el ⠿ y mueve el dedo; la fila se acomoda donde esté el dedo */
+      pel.querySelectorAll('[data-grip]').forEach(g => g.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        const list = pel.querySelector('.ordlist'), row = g.closest('.ordrow'), start = popKeys();
+        row.style.opacity = '.6'; g.setPointerCapture(e.pointerId);
+        const move = ev => {
+          const under = document.elementFromPoint(ev.clientX, ev.clientY), target = under && under.closest && under.closest('.ordrow');
+          if (!target || target === row || !list.contains(target)) return;
+          const kids = [...list.children], from = kids.indexOf(row), to = kids.indexOf(target);
+          if (to < from) list.insertBefore(row, target); else list.insertBefore(row, target.nextSibling);
+        };
+        const end = () => {
+          g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', end); g.removeEventListener('pointercancel', end);
+          row.style.opacity = '';
+          const order = [...list.children].map(r => start[+r.dataset.ki]);
+          if (order.some((k, i) => k !== start[i])) { pins().order = order; save('meta'); renderView(); }
+          draw();
+        };
+        g.addEventListener('pointermove', move); g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+      }));
     };
     draw();
   }});
