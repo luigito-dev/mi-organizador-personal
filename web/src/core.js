@@ -304,6 +304,15 @@ function normalize(st) {
   st.settings = Object.assign(b.settings, st.settings || {});
   if (!Array.isArray(st.types) || !st.types.length) st.types = b.types;
   ['areas','tasks','events','routines','notes','lists','habits'].forEach(k => { if (!Array.isArray(st[k])) st[k] = []; });
+  // Áreas básicas por defecto: se crean una sola vez. Si después las borras, no vuelven.
+  if (!st.settings.areasSeeded) {
+    st.settings.areasSeeded = true;
+    if (!st.areas.length) {
+      const base = [['Hogar', '#2e9d5b'], ['Trabajo', '#1f5fbf'], ['Salud', '#0f9d8f'], ['Familia', '#f08a24'], ['Finanzas', '#d4a017'], ['Personal', '#7b4fd6']];
+      st.areas = base.map(([name, color]) => ({id: uid(), name, color, contact: '', place: '', obs: ''}));
+      setTimeout(() => save('areas', 'meta'), 0); // guarda los ids para que tareas y rutinas los encuentren después
+    }
+  }
   return st;
 }
 function save(...parts) { Store.save(parts.length ? parts : null); }
