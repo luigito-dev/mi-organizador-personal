@@ -2694,12 +2694,7 @@ function openOrderSheet() {
   openSheet({title: 'Orden de los accesos rápidos', cls: 'small', body: '<p class="hint" style="margin-top:0">Sube o baja cada acceso. Así se ven en ese orden.</p><div class="ordlist"></div>', onMount: pel => {
     const draw = () => {
       const keys = popKeys();
-      pel.querySelector('.ordlist').innerHTML = keys.map((k, i) => `<div class="ordrow" data-ki="${i}"><span class="ordgrip" data-grip="${i}" aria-label="Mover" title="Mantén y arrastra" style="cursor:grab;touch-action:none;padding:0 10px;font-size:20px;color:var(--muted)">⠿</span><span>${esc(popKeyName(k))}</span><span class="sp"></span><button class="iconbtn" data-mv="${i}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir">▲</button><button class="iconbtn" data-mv="${i}:1" ${i === keys.length - 1 ? 'disabled' : ''} aria-label="Bajar">▼</button></div>`).join('');
-      pel.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => {
-        const [i, dir] = b.dataset.mv.split(':').map(Number), ks = popKeys(), j = i + dir;
-        if (j < 0 || j >= ks.length) return;
-        [ks[i], ks[j]] = [ks[j], ks[i]]; pins().order = ks; save('meta'); draw(); renderView();
-      });
+      pel.querySelector('.ordlist').innerHTML = keys.map((k, i) => `<div class="ordrow" data-ki="${i}"><span class="ordgrip" data-grip="${i}" aria-label="Mover" title="Mantén y arrastra" style="cursor:grab;touch-action:none;padding:0 10px;font-size:20px;color:var(--muted)">⠿</span><span>${esc(popKeyName(k))}</span></div>`).join('');
       /* Arrastrar: mantén el ⠿ y mueve el dedo; la fila se acomoda donde esté el dedo */
       pel.querySelectorAll('[data-grip]').forEach(g => g.addEventListener('pointerdown', e => {
         e.preventDefault();
