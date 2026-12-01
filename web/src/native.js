@@ -127,7 +127,8 @@
       // Escena de hoy (festivo o evento con emoji) para el widget
       const hoy = todayISO(), fh = holidaysOn(hoy)[0];
       const colorFes = n => /puerto rico|puertorrique/i.test(n) ? '#c8102e' : /gracias/i.test(n) ? '#b8612a' : /año nuevo/i.test(n) ? '#7b2ff7' : /navidad/i.test(n) ? '#1e7d4a' : /reyes/i.test(n) ? '#b8860b' : /independencia|juneteenth/i.test(n) ? '#1f5fbf' : '#c0457a';
-      const fe = S.events.find(e => e.date === hoy);
+      // Solo cuenta el evento de hoy que todavía no termina (el que ya pasó no aparece)
+      const fe = S.events.find(e => e.date === hoy && (e.allDay || toMin(e.end || e.start) > nowMin()));
       const scene = fh ? {n: fh.name, e: holiEmoji(fh.name), c: colorFes(fh.name)} : fe ? {n: fe.title, e: (evType(fe.evType) || {}).icon || '📌', c: '#1F5FBF'} : null;
       // Agua, hábitos de hoy y comer saludable para sus widgets
       const HB = S.habits || [], td = todayISO();

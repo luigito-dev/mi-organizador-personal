@@ -153,16 +153,15 @@ public class CalWidget extends AppWidgetProvider {
         try { ov = new JSONObject(p.getString(OVERRIDES, "{}")); } catch (Exception ignored) { }
 
         // Escena de hoy (festivo o evento con emoji)
+        String scName = "";
         try {
           JSONObject sc = new JSONObject(ctx.getSharedPreferences(HoyWidget.PREFS, Context.MODE_PRIVATE).getString(HoyWidget.KEY, "{}")).optJSONObject("scene");
           if (sc != null) {
             v.setImageViewBitmap(R.id.wSceneBg, sceneBitmap(sc.optString("e", ""), sc.optString("n", ""), sc.optString("c", "#1F5FBF")));
             v.setViewVisibility(R.id.wSceneBg, View.VISIBLE);
-            String sn = sc.optString("n", "");
-            v.setTextViewText(R.id.wSceneName, sn);
-            v.setViewVisibility(R.id.wSceneName, sn.isEmpty() ? View.GONE : View.VISIBLE);
-          } else { v.setViewVisibility(R.id.wSceneBg, View.GONE); v.setViewVisibility(R.id.wSceneName, View.GONE); }
-        } catch (Exception ignored) { v.setViewVisibility(R.id.wSceneBg, View.GONE); v.setViewVisibility(R.id.wSceneName, View.GONE); }
+            scName = sc.optString("n", "");
+          } else v.setViewVisibility(R.id.wSceneBg, View.GONE);
+        } catch (Exception ignored) { v.setViewVisibility(R.id.wSceneBg, View.GONE); }
 
         // Encabezado del mes
         Calendar first = Calendar.getInstance();
@@ -218,8 +217,11 @@ public class CalWidget extends AppWidgetProvider {
                 shown++;
             } catch (Exception ignored) { v.setViewVisibility(ROWS_ID[k], View.GONE); }
         }
-        v.setTextViewText(R.id.wEmpty, total == 0 ? "✓ Sin pendientes" : (total > shown ? "+" + (total - shown) + " más en la app" : ""));
-        v.setViewVisibility(R.id.wEmpty, total > shown || total == 0 ? View.VISIBLE : View.GONE);
+        // El nombre de la cita de hoy va en la misma línea donde está "Sin pendientes"
+        String empty = total == 0 ? "✓ Sin pendientes" : (total > shown ? "+" + (total - shown) + " más en la app" : "");
+        String line = scName.isEmpty() ? empty : (empty.isEmpty() ? "📌 " + scName : empty + "  ·  " + scName);
+        v.setTextViewText(R.id.wEmpty, line);
+        v.setViewVisibility(R.id.wEmpty, line.isEmpty() ? View.GONE : View.VISIBLE);
         v.setOnClickPendingIntent(R.id.wDay, open(ctx, "calendario", 3));
         return v;
     }

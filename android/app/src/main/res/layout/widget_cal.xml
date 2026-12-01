@@ -330,24 +330,13 @@
         </LinearLayout>
 
         <TextView
-            android:id="@+id/wSceneName"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="2dp"
-            android:textColor="@color/widgetBlue"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:maxLines="2"
-            android:ellipsize="end"
-            android:visibility="gone" />
-
-        <TextView
             android:id="@+id/wEmpty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textColor="@color/widgetMuted"
             android:textSize="12sp"
-            android:maxLines="1" />
+            android:maxLines="2"
+            android:ellipsize="end" />
     </LinearLayout>
     </LinearLayout>
 </FrameLayout>
