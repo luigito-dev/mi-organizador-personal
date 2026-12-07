@@ -1100,7 +1100,7 @@ function dayLists(box) {
     const agenda = sortedDay(t).filter(i => i.k !== 'tk');
     const agHTML = agenda.map(i => { const isEv = i.k === 'ev', tm = isEv ? (i.x.allDay ? 'Todo el día' : fmtTime(i.x.start)) : fmtTime(i.x.start), ic = isEv ? evType(i.x.evType).icon : '🔁', nm = isEv ? i.x.title : i.x.name; return `<div class="qrow qag" data-qag="${i.k}:${i.x.id}" role="button" tabindex="0"><span class="qtx"><span class="qtime">${esc(tm)}</span> ${ic} <span class="hl">${esc(nm)}</span></span></div>`; }).join('');
     const tint = x => isLate(x) || x.priority === 'Urgente' ? 'r' : x.priority === 'Alta' ? 'o' : '';
-    rows = [...pend, ...done].map(x => `<div class="qrow ${isDone(x) ? 'done' : ''} ${isDone(x) ? '' : tint(x)}" data-qtk="${x.id}" role="button" tabindex="0"><span class="qbox"></span><span class="qtx"><span class="hl" style="--hlbg:${hexA(hlColor({k: 'tk', x}), isDone(x) ? .22 : .45)}">${esc(x.title)}</span>${x.time ? ` <span class="qtime">${isLate(x) ? fmtShort(x.date) + ' · ' : ''}${fmtTime(x.time)}</span>` : isLate(x) ? ` <span class="qtime">${fmtShort(x.date)}</span>` : ''}</span><button class="qbell" data-qbell="${x.id}" aria-label="Recordatorio" title="Poner recordatorio" style="background:none;border:0;font-size:18px;padding:4px 6px;cursor:pointer;opacity:${remsOf(x).length ? 1 : .45}">🔔${remsOf(x).length ? `<small style="font-size:11px">${remsOf(x).length}</small>` : ''}</button><button class="qdel" data-qdel="${x.id}" aria-label="Borrar" title="Borrar"><i class="xdel"></i></button></div>`).join('') || '<div class="qempty">✓ Nada pendiente para hoy</div>';
+    rows = [...pend, ...done].map(x => `<div class="qrow ${isDone(x) ? 'done' : ''} ${isDone(x) ? '' : tint(x)}" data-qtk="${x.id}" role="button" tabindex="0"><span class="qbox"></span><span class="qtx"><span class="hl" style="--hlbg:${hexA(hlColor({k: 'tk', x}), isDone(x) ? .22 : .45)}">${esc(x.title)}</span>${x.time ? ` <span class="qtime">${isLate(x) ? fmtShort(x.date) + ' · ' : ''}${fmtTime(x.time)}</span>` : isLate(x) ? ` <span class="qtime">${fmtShort(x.date)}</span>` : ''}</span><button class="qbell" data-qbell="${x.id}" aria-label="Recordatorio" title="Poner recordatorio" style="background:none;border:0;font-size:18px;padding:4px 6px;cursor:pointer;opacity:${remsOf(x).length || (x.abs || []).length ? 1 : .45}">🔔${remsOf(x).length || (x.abs || []).length ? `<small style="font-size:11px">${remsOf(x).length || (x.abs || []).length}</small>` : ''}</button><button class="qdel" data-qdel="${x.id}" aria-label="Borrar" title="Borrar"><i class="xdel"></i></button></div>`).join('') || '<div class="qempty">✓ Nada pendiente para hoy</div>';
     rows = agHTML + rows;
     addPh = 'Añadir para hoy…';
     foot = `<button class="btn ghost sm" id="qGo">Ver Mi Día ›</button>`;
@@ -1133,6 +1133,11 @@ function dayLists(box) {
   box.querySelectorAll('[data-qbell]').forEach(b => b.onclick = async e => {
     e.stopPropagation();
     const x = S.tasks.find(y => y.id === b.dataset.qbell); if (!x) return;
+    if (!x.time) { // sin hora: "en X minutos" desde ahora
+      const m = await pickCountdown((x.abs || []).length > 0); if (m === undefined) return;
+      x.abs = m === 0 ? [] : [...(x.abs || []), Date.now() + m * 60000];
+      save('tasks'); toast(m === 0 ? 'Avisos quitados' : 'Aviso programado'); redraw(); return;
+    }
     const v = await pickReminders(remsOf(x)); if (v === undefined) return;
     setRems(x, v); save('tasks'); toast(v.length ? v.length + (v.length === 1 ? ' aviso puesto' : ' avisos puestos') : 'Recordatorio quitado'); redraw();
   });
@@ -3059,10 +3064,10 @@ async function wxSearch(q) {
   } catch (e) { return []; }
 }
 async function wxFetch(p) {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,sunrise,sunset&timezone=auto&forecast_days=5`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,weather_code,wind_speed_10m,is_day,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,sunrise,sunset&timezone=auto&forecast_days=5`;
   const j = await (await fetch(url)).json();
   const dl = j.daily, at = (arr, i) => (arr && arr[i] != null ? arr[i] : null);
-  return {v: 2, place: p.name, lat: p.lat, lon: p.lon, at: Date.now(), cur: {t: Math.round(j.current.temperature_2m), c: j.current.weather_code, w: Math.round(j.current.wind_speed_10m), day: j.current.is_day === 1}, days: dl.time.map((d, i) => ({d, sr: at(dl.sunrise, i), ss: at(dl.sunset, i), c: dl.weather_code[i], max: Math.round(dl.temperature_2m_max[i]), min: Math.round(dl.temperature_2m_min[i]), pp: at(dl.precipitation_probability_max, i), ps: at(dl.precipitation_sum, i) != null ? Math.round(dl.precipitation_sum[i] * 10) / 10 : null, wm: at(dl.wind_speed_10m_max, i) != null ? Math.round(dl.wind_speed_10m_max[i]) : null}))};
+  return {v: 2, place: p.name, lat: p.lat, lon: p.lon, at: Date.now(), cur: {t: Math.round(j.current.temperature_2m), c: j.current.weather_code, w: Math.round(j.current.wind_speed_10m), p: j.current.precipitation || 0, day: j.current.is_day === 1}, days: dl.time.map((d, i) => ({d, sr: at(dl.sunrise, i), ss: at(dl.sunset, i), c: dl.weather_code[i], max: Math.round(dl.temperature_2m_max[i]), min: Math.round(dl.temperature_2m_min[i]), pp: at(dl.precipitation_probability_max, i), ps: at(dl.precipitation_sum, i) != null ? Math.round(dl.precipitation_sum[i] * 10) / 10 : null, wm: at(dl.wind_speed_10m_max, i) != null ? Math.round(dl.wind_speed_10m_max[i]) : null}))};
 }
 const wxLocate = () => new Promise(res => { if (!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition(p => res({lat: p.coords.latitude, lon: p.coords.longitude}), () => res(null), {enableHighAccuracy: true, timeout: 15000, maximumAge: 600000}); });
 // Usa el dato guardado si tiene menos de 30 minutos; si no, lo pide de nuevo
@@ -3153,6 +3158,27 @@ function moonInfo(now = new Date()) {
   const toFull = (((14.765 - age) % syn) + syn) % syn;
   return {name: names[idx], icon: icons[idx], ill, full: new Date(now.getTime() + toFull * 86400000)};
 }
+// Avisos "en X minutos" para tareas de HOY sin hora: el tiempo empieza a contar al programarlo
+function pickCountdown(hasAbs) {
+  return new Promise(res => {
+    let done = false;
+    const opts = [5, 10, 15, 30, 60, 120];
+    const lab = m => m < 60 ? `En ${m} min` : `En ${m / 60} ${m === 60 ? 'hora' : 'horas'}`;
+    const s = openSheet({title: 'Avisar en…', cls: 'small', body: `<div class="chips">${opts.map(m => `<button type="button" class="chip" data-cd="${m}">${lab(m)}</button>`).join('')}</div>
+      <p class="small muted" style="margin:12px 0 4px">Otro tiempo:</p>
+      <div class="row" style="gap:8px"><input type="number" id="cdN" min="1" inputmode="numeric" placeholder="Cantidad" class="inp" style="max-width:110px"><select id="cdU" class="inp" style="max-width:150px"><option value="1">minutos</option><option value="60">horas</option><option value="1440">días</option><option value="10080">semanas</option></select><button type="button" class="btn sec" id="cdOk">Poner</button></div>`,
+      foot: `${hasAbs ? '<button class="btn sec" data-cd="0">Quitar avisos</button>' : ''}<button class="btn sec" data-close>Cancelar</button>`,
+      onClose: () => { if (!done) res(undefined); },
+      onMount: el => {
+        el.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { done = true; res(+b.dataset.cd); s.close(); });
+        el.querySelector('#cdOk').onclick = () => {
+          const q = Math.round(+el.querySelector('#cdN').value), mins = q * +el.querySelector('#cdU').value;
+          if (!q || q < 1 || mins > 60 * 24 * 60) { el.querySelector('#cdN').focus(); return; } // máximo 60 días, para que quepa en el calendario de avisos
+          done = true; res(mins); s.close();
+        };
+      }});
+  });
+}
 function wxBigHTML(d) {
   const al = (d.alerts || []).map(a => `<div class="wxalert"><b>⚠️ ${esc(a.ev)}</b>${a.head ? `<small>${esc(a.head)}</small>` : ''}</div>`).join('');
   const none = S.settings.avisos && d.alerts && !d.alerts.length ? '<small class="muted">Sin avisos activos ahora. (Los avisos son solo para Estados Unidos y sus territorios.)</small>' : '';
@@ -3167,7 +3193,7 @@ function wxBigHTML(d) {
   const moon = night ? `<div class="wxmoon"><span class="wxmoonic">${mi.icon}</span><div><b>${mi.name}</b><small>${mi.ill}% iluminada</small><div class="wxmoondet" hidden><small>Próxima luna llena: ${mi.full.toLocaleDateString('es', {day: 'numeric', month: 'long'})}</small>${hoy.sr ? `<small>Amanecer ${hora(hoy.sr)} · Atardecer ${hora(hoy.ss)}</small>` : ''}</div></div></div>` : '';
   const ico = night && d.cur.c <= 2 ? (d.cur.c === 0 ? '🌙' : '☁️') : WX_ICON(d.cur.c);
   // Lluvia animada: gotas que caen cuando hay llovizna, lluvia, chubascos o tormenta
-  const c = d.cur.c, rainy = (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
+  const c = d.cur.c, rainy = (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95 || (d.cur.p || 0) > 0;
   const rain = rainy ? `<div class="wxrain">${Array.from({length: 26}, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${((i * 0.17) % 1.6).toFixed(2)}s;animation-duration:${(0.7 + (i % 5) * 0.12).toFixed(2)}s"></i>`).join('')}</div>` : '';
   return `<div class="wxbig ${night ? 'wxnight' : ''}">${night ? '<div class="wxstars"></div>' : ''}${rain}
     <div class="wxtop"><small class="wxplace">${esc(d.place)}</small><div class="wxnow"><span class="wxtemp">${TF(d.cur.t)}°</span><span class="wxico big">${ico}</span></div><div class="wxcond">${WX_TXT(d.cur.c)}</div><small class="wxmeta">Viento ${d.cur.w} km/h</small></div>

@@ -470,6 +470,7 @@ function checkReminders() {
       if (S.settings.notif && 'Notification' in window && Notification.permission === 'granted') { try { new Notification('Mi Organizador Personal', {body: title}); } catch (e) {} }
     }
   };
+  S.tasks.forEach(t => { if (!isDone(t)) (t.abs || []).forEach(at => fire('a' + t.id + at, t.title, at)); });
   S.tasks.forEach(t => { if (!isDone(t) && t.date) remsOf(t).forEach(r => fire('t' + t.id + t.date + (t.time || '') + r, t.title, reminderTime(t.date, t.time, r))); });
   S.events.forEach(e => remsOf(e).forEach(r => fire('e' + e.id + e.date + (e.start || '') + r, e.title, reminderTime(e.date, e.allDay ? null : e.start, r))));
   if (typeof waterReminderList === 'function') waterReminderList(1).forEach(x => fire('h' + x.id + x.d + x.r.time, x.title.replace('💧 ', '') + ' 💧', x.at));

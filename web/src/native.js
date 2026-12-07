@@ -49,6 +49,8 @@
         if (isDone(t) || !t.date) return;
         remsOf(t).forEach(r => { const at = reminderTime(t.date, t.time, r);
           if (at > now + 3000 && at < horizon) { const a = areaById(t.areaId); out.push({at, kind: 't', id: t.id, title: '🔔 ' + t.title, body: relDay(t.date) + (a ? ' · ' + a.name : '')}); } });
+        // Avisos "en X minutos" (tareas sin hora): suenan en el momento programado
+        (t.abs || []).forEach(at => { if (at > now + 3000 && at < horizon) out.push({at, kind: 't', id: t.id, title: '🔔 ' + t.title, body: 'Tu aviso'}); });
       });
       S.events.forEach(e => {
         remsOf(e).forEach(r => { const at = reminderTime(e.date, e.allDay ? null : e.start, r);
