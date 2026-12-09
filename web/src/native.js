@@ -60,7 +60,7 @@
       (S.settings.countdowns || []).forEach(c => {
         const snd = c.cdSound || 'campana'; if (snd === 'none' || !c.date) return;
         const d = parseISO(c.date), at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9, 0).getTime();
-        if (at > now + 3000 && at < horizon) out.push({at, kind: 'c', id: c.id, title: '🎉 ' + c.name, body: 'Hoy se cumple esta cuenta', channel: snd === 'telefono' ? 'recordatorios' : 'cuenta_' + snd});
+        if (at > now + 3000 && at < horizon) out.push({at, kind: 'c', id: c.id, title: '🎉 ' + c.name, body: 'Hoy se cumple esta cuenta', channel: snd === 'telefono' ? 'recordatorios2' : 'cuenta2_' + snd});
       });
       if (typeof waterReminderList === 'function') waterReminderList(3).filter(x => x.at > now + 3000).forEach(x => out.push({at: x.at, kind: x.kind, id: x.id, title: x.title, body: x.body}));
       this.snoozes.filter(z => z.at > now + 1000).forEach(z => out.push(z));
@@ -85,7 +85,7 @@
           try {
             await LN.schedule({notifications: [{
               id: this.idOf(x.kind + x.id + x.at + (x.rep || '')), title: x.title, body: x.body || ' ',
-              schedule: {at: new Date(x.at), allowWhileIdle: true}, channelId: x.channel || 'recordatorios',
+              schedule: {at: new Date(x.at), allowWhileIdle: true}, channelId: x.channel || 'recordatorios2',
               actionTypeId: x.kind === 't' ? 'TAREA' : x.kind === 'h' ? 'AGUA' : 'EVENTO', extra: {kind: x.kind, id: x.id},
               smallIcon: 'ic_stat_notify', iconColor: '#1F5FBF'
             }]});
@@ -103,7 +103,7 @@
     },
     async testNotification() {
       if (!(await this.ensurePermission())) return;
-      await LN.schedule({notifications: [{id: 99, title: '🔔 Aviso de prueba', body: '¡Funciona! Así te avisaré aunque la app esté cerrada.', schedule: {at: new Date(Date.now() + 10000), allowWhileIdle: true}, channelId: 'recordatorios', smallIcon: 'ic_stat_notify', iconColor: '#1F5FBF'}]});
+      await LN.schedule({notifications: [{id: 99, title: '🔔 Aviso de prueba', body: '¡Funciona! Así te avisaré aunque la app esté cerrada.', schedule: {at: new Date(Date.now() + 10000), allowWhileIdle: true}, channelId: 'recordatorios2', smallIcon: 'ic_stat_notify', iconColor: '#1F5FBF'}]});
       toast('Cierra la app: en 10 segundos te llega el aviso de prueba.');
     },
 
@@ -227,9 +227,11 @@
     async start() {
       try { const z = await Pref.get({key: 'pospuestos'}); if (z && z.value) this.snoozes = JSON.parse(z.value).filter(x => x.at > Date.now()); } catch (e) {}
       try {
-        await LN.createChannel({id: 'recordatorios', name: 'Recordatorios', description: 'Avisos de tus tareas y eventos', importance: 5, visibility: 1, vibration: true});
+        // Android no cambia la importancia de un canal ya creado: se borran los viejos y se crean con la configuración nueva (pop-up + sonido)
+        for (const old of ['recordatorios', 'cuenta_campana', 'cuenta_arpa', 'cuenta_fanfarria', 'alerta_campana', 'alerta_arpa', 'alerta_fanfarria']) { try { await LN.deleteChannel({id: old}); } catch (e) {} }
+        await LN.createChannel({id: 'recordatorios2', name: 'Recordatorios', description: 'Avisos de tus tareas y eventos', importance: 5, visibility: 1, vibration: true});
         // Un canal por sonido de cuenta (en Android el sonido se fija al crear el canal)
-        for (const s of ['campana', 'arpa', 'fanfarria']) await LN.createChannel({id: 'cuenta_' + s, name: 'Cuentas: ' + s, description: 'Aviso de cuentas', importance: 5, visibility: 1, vibration: true, sound: 'sonido_' + s});
+        for (const s of ['campana', 'arpa', 'fanfarria']) await LN.createChannel({id: 'cuenta2_' + s, name: 'Cuentas: ' + s, description: 'Aviso de cuentas', importance: 5, visibility: 1, vibration: true, sound: 'sonido_' + s});
         await LN.registerActionTypes({types: [
           {id: 'TAREA', actions: [{id: 'hecha', title: '✓ Completar'}, {id: 'posponer', title: 'Posponer 10 min'}]},
           {id: 'EVENTO', actions: [{id: 'posponer', title: 'Posponer 10 min'}]},

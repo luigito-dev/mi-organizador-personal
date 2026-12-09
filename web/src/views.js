@@ -3125,8 +3125,8 @@ async function wxRevName(lat, lon) {
 async function avisoPush(a, snd = S.settings.avisoSnd || 'campana') {
   try {
     const LN = window.capacitorLocalNotifications && window.capacitorLocalNotifications.LocalNotifications; if (!LN) return;
-    const ch = snd === 'normal' ? 'recordatorios' : 'alerta_' + snd;
-    if (ch !== 'recordatorios') await LN.createChannel({id: ch, name: 'Avisos del clima: ' + snd, description: 'Avisos del clima', importance: 5, visibility: 1, vibration: true, sound: 'sonido_' + snd});
+    const ch = snd === 'normal' ? 'recordatorios2' : 'alerta2_' + snd;
+    if (ch !== 'recordatorios2') await LN.createChannel({id: ch, name: 'Avisos del clima: ' + snd, description: 'Avisos del clima', importance: 5, visibility: 1, vibration: true, sound: 'sonido_' + snd});
     await LN.schedule({notifications: [{id: Math.floor(Math.random() * 2000000000), channelId: ch, title: '⚠️ ' + a.ev, body: (a.head || 'Aviso del clima').slice(0, 140), schedule: {at: new Date(Date.now() + 1000), allowWhileIdle: true}}]});
   } catch (e) {}
 }
