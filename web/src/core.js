@@ -313,6 +313,7 @@ function normalize(st) {
       setTimeout(() => save('areas', 'meta'), 0); // guarda los ids para que tareas y rutinas los encuentren después
     }
   }
+  setTimeout(() => { if (typeof purgeDone === 'function') purgeDone(); }, 0); // al abrir la app, borra los listos vencidos
   return st;
 }
 function save(...parts) { Store.save(parts.length ? parts : null); }

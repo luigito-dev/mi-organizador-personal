@@ -989,6 +989,7 @@ document.addEventListener('DOMContentLoaded', init);
 const listById = id => S.lists.find(l => l.id === id);
 const LIST_TEMPLATES = [['🛒', 'Compras'], ['🏠', 'Casa'], ['✈️', 'Viaje'], ['🎁', 'Regalos'], ['💊', 'Farmacia'], ['📝', 'Pendientes']];
 function vListas(v) {
+  purgeDone();
   if (UI.openList && listById(UI.openList)) return vListaDetalle(v, listById(UI.openList));
   UI.openList = null;
   const q = norm(UI.q.trim());
@@ -1001,7 +1002,15 @@ function vListas(v) {
   const n2 = $('#lNew2', v); if (n2) n2.onclick = () => openListForm();
   v.querySelectorAll('[data-ol]').forEach(c => c.onclick = () => { UI.openList = c.dataset.ol; UI.q = ''; $('#q').value = ''; $('#qx').classList.add('hidden'); renderView(); window.scrollTo(0, 0); });
 }
+// Los elementos marcados como listos se borran solos 12 horas después de marcarlos
+function purgeDone() {
+  const H12 = 12 * 3600000, now = Date.now(); let changed = false;
+  S.lists.forEach(l => l.items.forEach(i => { if (i.done && !i.doneAt) { i.doneAt = now; changed = true; } }));
+  S.lists.forEach(l => { const n = l.items.length; l.items = l.items.filter(i => !(i.done && now - i.doneAt >= H12)); if (l.items.length !== n) changed = true; });
+  if (changed) save('lists');
+}
 function vListaDetalle(v, l) {
+  purgeDone(); // quita los listos que ya cumplieron su tiempo
   const q = norm(UI.q.trim());
   const its = l.items.filter(i => !q || norm(i.t).includes(q));
   const pend = its.filter(i => !i.done), done = its.filter(i => i.done);
@@ -1026,7 +1035,7 @@ function vListaDetalle(v, l) {
   };
   $('#liBtn', v).onclick = add;
   inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
-  const toggle = id => { const i = l.items.find(x => x.id === id); i.done = !i.done; save('lists'); renderView(); };
+  const toggle = id => { const i = l.items.find(x => x.id === id); i.done = !i.done; i.doneAt = i.done ? Date.now() : null; save('lists'); renderView(); };
   v.querySelectorAll('[data-lc]').forEach(b => b.onclick = e => { e.stopPropagation(); toggle(b.dataset.lc); });
   v.querySelectorAll('[data-li]').forEach(b => b.onclick = () => toggle(b.dataset.li));
   v.querySelectorAll('[data-ld]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = l.items.findIndex(x => x.id === b.dataset.ld), it = l.items[k]; l.items.splice(k, 1); save('lists'); renderView(); toast('“' + it.t + '” borrado', '', {label: 'Deshacer', fn: () => { l.items.splice(k, 0, it); save('lists'); renderView(); }}); });
@@ -1143,7 +1152,7 @@ function dayLists(box) {
   });
   box.querySelectorAll('[data-qag]').forEach(b => b.onclick = () => { const [k, id] = b.dataset.qag.split(/:(.+)/); if (k === 'ev') openEventDetail(id); else openRoutineForm(S.routines.find(r => r.id === id)); });
   box.querySelectorAll('[data-qtk]').forEach(b => b.onclick = () => { const x = S.tasks.find(y => y.id === b.dataset.qtk); x.status = isDone(x) ? 'Pendiente' : 'Completada'; x.completedAt = isDone(x) ? Date.now() : null; save('tasks'); b.classList.toggle('done'); setTimeout(redraw, 180); });
-  box.querySelectorAll('[data-qli]').forEach(b => b.onclick = () => { const l = S.lists.find(y => y.id === UI.popTab), i = l.items.find(y => y.id === b.dataset.qli); i.done = !i.done; save('lists'); b.classList.toggle('done'); setTimeout(redraw, 180); });
+  box.querySelectorAll('[data-qli]').forEach(b => b.onclick = () => { const l = S.lists.find(y => y.id === UI.popTab), i = l.items.find(y => y.id === b.dataset.qli); i.doneAt = i.done ? null : Date.now(); i.done = !i.done; save('lists'); b.classList.toggle('done'); setTimeout(redraw, 180); });
   const inp = $('#dlAdd', box); micFor(inp);
   const add = () => {
     const raw = inp.value.trim(); if (!raw) { inp.focus(); return; }
