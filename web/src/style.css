@@ -1692,7 +1692,7 @@ input[data-wheel]{cursor:pointer;caret-color:transparent}
 .wxbig{position:relative;overflow:hidden}
 .wxbig>*:not(.wxstars):not(.wxrain){position:relative;z-index:1}
 .wxrain{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.wxrain i{position:absolute;top:-24px;width:2px;height:16px;border-radius:2px;background:linear-gradient(transparent,rgba(90,150,255,.9));animation-name:wxfall;animation-timing-function:linear;animation-iteration-count:infinite;opacity:.8}
+.wxrain i{position:absolute;top:-30px;width:2.5px;height:22px;border-radius:2px;background:linear-gradient(rgba(40,110,235,0),rgba(40,110,235,.95));animation-name:wxfall;animation-timing-function:linear;animation-iteration-count:infinite;opacity:1}
 @keyframes wxfall{from{transform:translateY(0)}to{transform:translateY(420px)}}
 @media (prefers-reduced-motion:reduce){.wxrain i{animation:none;opacity:.35}}
 .wxbig.wxnight{background:linear-gradient(#070b1f,#17275a);color:#e8ecff;position:relative;overflow:hidden}

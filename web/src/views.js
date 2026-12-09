@@ -3203,7 +3203,7 @@ function wxBigHTML(d) {
   const ico = night && d.cur.c <= 2 ? (d.cur.c === 0 ? '🌙' : '☁️') : WX_ICON(d.cur.c);
   // Lluvia animada: gotas que caen cuando hay llovizna, lluvia, chubascos o tormenta
   const c = d.cur.c, rainy = (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95 || (d.cur.p || 0) > 0;
-  const rain = rainy ? `<div class="wxrain">${Array.from({length: 26}, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${((i * 0.17) % 1.6).toFixed(2)}s;animation-duration:${(0.7 + (i % 5) * 0.12).toFixed(2)}s"></i>`).join('')}</div>` : '';
+  const rain = rainy ? `<div class="wxrain">${Array.from({length: 44}, (_, i) => `<i style="left:${(i * 23) % 100}%;animation-delay:${((i * 0.13) % 1.4).toFixed(2)}s;animation-duration:${(0.6 + (i % 5) * 0.1).toFixed(2)}s"></i>`).join('')}</div>` : '';
   return `<div class="wxbig ${night ? 'wxnight' : ''}">${night ? '<div class="wxstars"></div>' : ''}${rain}
     <div class="wxtop"><small class="wxplace">${esc(d.place)}</small><div class="wxnow"><span class="wxtemp">${TF(d.cur.t)}°</span><span class="wxico big">${ico}</span></div><div class="wxcond">${WX_TXT(d.cur.c)}</div><small class="wxmeta">Viento ${d.cur.w} km/h</small></div>
     ${moon}
