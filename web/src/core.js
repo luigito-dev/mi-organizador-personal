@@ -50,7 +50,7 @@ const DEFAULT_TYPES = [
 const EVENT_TYPES = [
   {id:'evento', name:'Evento', icon:'🗓️'}, {id:'reunion', name:'Reunión', icon:'👥'}, {id:'cita', name:'Cita', icon:'🩺'},
   {id:'celebracion', name:'Celebración', icon:'🎂'}, {id:'social', name:'Social', icon:'🎉'}, {id:'deporte', name:'Deporte', icon:'🏃'},
-  {id:'consejeria', name:'Consejería', icon:'🧠'}, {id:'sesion', name:'Sesión', icon:'🛋️'}, {id:'medico', name:'Médico', icon:'🏥'},
+  {id:'consejeria', name:'Consejería', icon:'🧠'}, {id:'sesion', name:'Sesión', icon:'🛋️'}, {id:'medico', name:'Médico', icon:'🏥'}, {id:'sangre', name:'Me saqué sangre', icon:'🩸'},
   {id:'clase', name:'Clase', icon:'📚'}, {id:'taller', name:'Taller', icon:'🛠️'}, {id:'examen', name:'Examen', icon:'📝'},
   {id:'trabajo', name:'Trabajo', icon:'💼'}, {id:'viaje', name:'Viaje', icon:'✈️'}, {id:'compras', name:'Compras', icon:'🛒'},
   {id:'pago', name:'Pago', icon:'💳'}, {id:'familia', name:'Familia', icon:'👨‍👩‍👧'}, {id:'llamada', name:'Llamada', icon:'📞'},
