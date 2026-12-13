@@ -156,7 +156,9 @@ public class CalWidget extends AppWidgetProvider {
         String scName = "";
         try {
           JSONObject sc = new JSONObject(ctx.getSharedPreferences(HoyWidget.PREFS, Context.MODE_PRIVATE).getString(HoyWidget.KEY, "{}")).optJSONObject("scene");
-          if (sc != null) {
+          // Solo se muestra si la escena es del día de hoy (si cambió el día, no se queda la del día anterior)
+          String hoyJava = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date());
+          if (sc != null && hoyJava.equals(sc.optString("d", ""))) {
             v.setImageViewBitmap(R.id.wSceneBg, sceneBitmap(sc.optString("e", ""), sc.optString("n", ""), sc.optString("c", "#1F5FBF")));
             v.setViewVisibility(R.id.wSceneBg, View.VISIBLE);
             scName = sc.optString("n", "");
