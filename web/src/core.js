@@ -472,6 +472,7 @@ function checkReminders() {
     }
   };
   S.tasks.forEach(t => { if (!isDone(t)) (t.abs || []).forEach(at => fire('a' + t.id + at, t.title, at)); });
+  (S.lists || []).forEach(l => l.items.forEach(i => { if (!i.done) (i.abs || []).forEach(at => fire('l' + i.id + at, i.t, at)); }));
   S.tasks.forEach(t => { if (!isDone(t) && t.date) remsOf(t).forEach(r => fire('t' + t.id + t.date + (t.time || '') + r, t.title, reminderTime(t.date, t.time, r))); });
   S.events.forEach(e => remsOf(e).forEach(r => fire('e' + e.id + e.date + (e.start || '') + r, e.title, reminderTime(e.date, e.allDay ? null : e.start, r))));
   if (typeof waterReminderList === 'function') waterReminderList(1).forEach(x => fire('h' + x.id + x.d + x.r.time, x.title.replace('💧 ', '') + ' 💧', x.at));

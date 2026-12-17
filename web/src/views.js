@@ -1015,7 +1015,7 @@ function vListaDetalle(v, l) {
   const its = l.items.filter(i => !q || norm(i.t).includes(q));
   const pend = its.filter(i => !i.done), done = its.filter(i => i.done);
   const nd = l.items.filter(i => i.done).length;
-  const row = i => `<div class="item ${i.done ? 'done' : ''}" data-li="${i.id}"><button class="check ${i.done ? 'on' : ''}" data-lc="${i.id}" aria-label="${i.done ? 'Desmarcar' : 'Marcar'}">${i.done ? '✓' : ''}</button><div class="body"><div class="t" style="white-space:normal"><span class="hl" style="--hlbg:${hexA(itemHl(i), i.done ? .22 : .45)}">${esc(i.t)}</span></div></div><button class="btn ghost sm" data-ld="${i.id}" aria-label="Quitar de la lista" title="Quitar de la lista"><i class="xdel"></i></button></div>`;
+  const row = i => `<div class="item ${i.done ? 'done' : ''}" data-li="${i.id}"><button class="check ${i.done ? 'on' : ''}" data-lc="${i.id}" aria-label="${i.done ? 'Desmarcar' : 'Marcar'}">${i.done ? '✓' : ''}</button><div class="body"><div class="t" style="white-space:normal"><span class="hl" style="--hlbg:${hexA(itemHl(i), i.done ? .22 : .45)}">${esc(i.t)}</span></div></div>${i.done ? '' : `<button class="btn ghost sm" data-lb="${i.id}" aria-label="Avisar" title="Avisar en…" style="opacity:${(i.abs || []).length ? 1 : .5}">🔔${(i.abs || []).length ? `<small style="font-size:11px">${i.abs.length}</small>` : ''}</button>`}<button class="btn ghost sm" data-ld="${i.id}" aria-label="Quitar de la lista" title="Quitar de la lista"><i class="xdel"></i></button></div>`;
   v.innerHTML = `<button class="btn ghost sm" id="lBack">‹ Todas las listas</button>
     <div class="card" style="border-top:6px solid ${l.color};margin-top:6px"><div class="row wrap"><h2 style="margin:0;font-size:20px">${l.icon} ${esc(l.name)}</h2><span class="sp"></span><button class="btn sm lpin ${l.hideOnDay ? 'sec' : 'on'}" id="lPin" aria-pressed="${l.hideOnDay ? 'false' : 'true'}">Acceso rápido</button><button class="btn sec sm" id="lEd">✎ Editar</button><button class="btn sec sm" id="lDel" aria-label="Eliminar lista" title="Eliminar lista"><i class="xdel"></i></button></div>
       <div class="small muted" style="margin-top:6px">${l.items.length ? `${l.items.length - nd} por hacer · ${nd} listo${nd === 1 ? '' : 's'}` : 'Lista vacía'}</div>
@@ -1038,6 +1038,14 @@ function vListaDetalle(v, l) {
   const toggle = id => { const i = l.items.find(x => x.id === id); i.done = !i.done; i.doneAt = i.done ? Date.now() : null; save('lists'); renderView(); };
   v.querySelectorAll('[data-lc]').forEach(b => b.onclick = e => { e.stopPropagation(); toggle(b.dataset.lc); });
   v.querySelectorAll('[data-li]').forEach(b => b.onclick = () => toggle(b.dataset.li));
+  // 🔔 de cada elemento: avisar en X minutos/horas/días desde ahora
+  v.querySelectorAll('[data-lb]').forEach(b => b.onclick = async e => {
+    e.stopPropagation();
+    const it = l.items.find(x => x.id === b.dataset.lb); if (!it) return;
+    const m = await pickCountdown((it.abs || []).length > 0); if (m === undefined) return;
+    it.abs = m === 0 ? [] : [...(it.abs || []), Date.now() + m * 60000];
+    save('lists'); toast(m === 0 ? 'Avisos quitados' : 'Aviso programado'); renderView();
+  });
   v.querySelectorAll('[data-ld]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = l.items.findIndex(x => x.id === b.dataset.ld), it = l.items[k]; l.items.splice(k, 1); save('lists'); renderView(); toast('“' + it.t + '” borrado', '', {label: 'Deshacer', fn: () => { l.items.splice(k, 0, it); save('lists'); renderView(); }}); });
   const un = $('#lUn', v); if (un) un.onclick = () => { l.items.forEach(i => i.done = false); save('lists'); renderView(); toast('Lista lista para usar otra vez'); };
   const cl = $('#lClr', v); if (cl) cl.onclick = async () => { if (await ask('¿Borrar de la lista todo lo que está marcado como listo?', {yes: 'Borrar'})) { l.items = l.items.filter(i => !i.done); save('lists'); renderView(); } };

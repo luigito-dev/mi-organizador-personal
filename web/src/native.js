@@ -52,6 +52,10 @@
         // Avisos "en X minutos" (tareas sin hora): suenan en el momento programado
         (t.abs || []).forEach(at => { if (at > now + 3000 && at < horizon) out.push({at, kind: 't', id: t.id, title: '🔔 ' + t.title, body: 'Tu aviso'}); });
       });
+      // Avisos de elementos de las listas (solo los que no están listos)
+      (S.lists || []).forEach(l => l.items.forEach(i => {
+        if (!i.done) (i.abs || []).forEach(at => { if (at > now + 3000 && at < horizon) out.push({at, kind: 'l', id: i.id, title: '🔔 ' + i.t, body: 'Aviso de ' + l.name}); });
+      }));
       S.events.forEach(e => {
         remsOf(e).forEach(r => { const at = reminderTime(e.date, e.allDay ? null : e.start, r);
           if (at > now + 3000 && at < horizon) out.push({at, kind: 'e', id: e.id, title: evType(e.evType).icon + ' ' + e.title, body: relDay(e.date) + (e.place ? ' · ' + e.place : '')}); });
