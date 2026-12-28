@@ -1738,3 +1738,8 @@ input[data-wheel]{cursor:pointer;caret-color:transparent}
 .chpopi{font-size:52px;line-height:1.1}
 .chpopt{display:block;font-size:20px;margin:6px 0}
 .chpopm{font-size:16px;color:#374151;margin:6px 0 0}
+/* Modo oscuro: tarjetas con fondo claro fijo */
+[data-theme=dark] .wxcard{background:linear-gradient(135deg,#1c2a44,#172238);color:var(--text)}
+[data-theme=dark] .fdadd2{background:var(--card);color:var(--text)}
+[data-theme=dark] .fdlact{background:#1c2a44;color:#9cc2ff}
+[data-theme=dark] .fdgn,[data-theme=dark] .fdgc b{color:var(--text)}
