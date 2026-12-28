@@ -31,9 +31,10 @@ public class OrganizadorPlugin extends Plugin {
         String data = call.getString("data", "{}");
         Context ctx = getContext();
         ctx.getSharedPreferences(HoyWidget.PREFS, Context.MODE_PRIVATE).edit().putString(HoyWidget.KEY, data).apply();
-        HoyWidget.refreshAll(ctx);
-        CalWidget.refreshAll(ctx);
-        OrgWidgets.refreshAll(ctx);
+        // Cada widget se redibuja por separado: si uno falla, los demás igual se actualizan
+        try { HoyWidget.refreshAll(ctx); } catch (Exception ignored) { }
+        try { CalWidget.refreshAll(ctx); } catch (Exception ignored) { }
+        try { OrgWidgets.refreshAll(ctx); } catch (Exception ignored) { }
         call.resolve();
     }
 
